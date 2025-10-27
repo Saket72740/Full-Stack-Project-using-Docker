@@ -1,0 +1,47 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=appdb
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - appnet
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      DB_HOST: db
+    networks:
+      - appnet
+
+  frontend:
+    build: 
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      - backend
+    networks:
+      - appnet
+    ports:
+      - "8080:80"
+
+volumes:
+  db_data:
+
+networks:
+  appnet:
+    driver: bridge
